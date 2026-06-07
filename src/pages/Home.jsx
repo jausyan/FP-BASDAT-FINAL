@@ -1,0 +1,175 @@
+import { useEffect, useState } from "react"
+import { Link } from "react-router-dom"
+import { Card, CardContent } from "../components/ui/card"
+import { getCurrentUser } from "../lib/authSession"
+import { supabase } from "../lib/supabase"
+import Navbar from "../components/Navbar"
+
+export default function Home() {
+  const [events, setEvents] = useState([])
+  const [currentUser, setCurrentUser] = useState(() => getCurrentUser())
+
+  useEffect(() => {
+    const fetchOnGoingEvents = async () => {
+      const { data, error } = await supabase
+        .from("events")
+        .select("id,name,location,image_url,tickets(available)")
+        .order("event_date", { ascending: true })
+
+      if (error) return
+
+      const availableEvents = (data ?? []).filter((event) => {
+        const tickets = event.tickets ?? []
+        return tickets.some((ticket) => Number(ticket.available ?? 0) > 0)
+      })
+
+      setEvents(availableEvents.slice(0, 3))
+    }
+
+    fetchOnGoingEvents()
+  }, [])
+
+  useEffect(() => {
+    const syncSession = () => {
+      setCurrentUser(getCurrentUser())
+    }
+
+    window.addEventListener("focus", syncSession)
+    return () => window.removeEventListener("focus", syncSession)
+  }, [])
+
+  return (
+    <div className="w-full min-h-screen">
+      <Navbar isLoggedIn={Boolean(currentUser?.id)} accountName={currentUser?.username ?? ""} />
+
+      {/* HERO */}
+      <section className="w-full bg-gradient-to-r from-[#0F2A5F] to-[#1E4DB7] text-white py-20">
+        <div className="w-full flex flex-col md:flex-row justify-between items-center px-6 md:px-16 lg:px-24 gap-10">
+
+          {/* LEFT */}
+          <div className="w-full md:max-w-xl flex flex-col items-center md:items-start text-center md:text-left">
+            <p className="text-sm mb-2 text-blue-200">
+              The Way to Your Best Experience
+            </p>
+
+            <h1 className="text-5xl font-bold leading-tight">
+              Only on <span className="text-yellow-400">TicketMu</span><br />
+              Ticketing Made Simple
+            </h1>
+
+            <p className="mt-4 text-blue-200">
+              From spectacular concerts to art exhibitions, sporting events, and cultural festivals — all tickets are available at TiketMu with an easy process and transparent refunds.
+            </p>
+
+            <div className="mt-6 flex flex-col md:flex-row gap-4 items-center justify-center w-full md:w-auto">
+              <Link to="/event">
+              <button className="bg-[rgb(245,176,65)] text-black px-8 py-3 rounded-lg font-semibold hover:opacity-90 w-48">
+                Cari Event
+              </button>
+              </Link>
+              
+              <Link to="/masuk">
+              <button className="bg-white text-black px-8 py-3 rounded-lg font-semibold border border-white hover:opacity-90 w-48">
+                Daftar Gratis
+              </button>
+              </Link>
+            </div>
+          </div>
+
+          {/* RIGHT CARD */}
+          <div className="hidden md:flex flex-col space-y-4 items-end">
+            <div className="bg-white/10 backdrop-blur-md p-11 rounded-xl border border-white/20 min-w-[260px]">
+              <p className="font-semibold">Indonesia Tech Expo 2026</p>
+              <p className="text-sm text-blue-200">12 Mei 2026</p>
+            </div>
+
+            <div className="flex gap-3">
+              <div className="bg-white/10 p-3 rounded-xl min-w-[120px] text-center">
+                <p className="text-sm">Java Jazz Festival</p>
+              </div>
+              <div className="bg-white/10 p-3 rounded-xl min-w-[120px] text-center">
+                <p className="text-sm">Persib vs Arema</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* STATS */}
+        <div className="bg-white/5 backdrop-blur-md rounded-xl py-6 mt-10 grid grid-cols-2 md:grid-cols-4 text-center mx-6 md:mx-16 lg:mx-24">
+          <div>
+            <p className="text-yellow-400 text-xl font-bold">24M+</p>
+            <p className="text-blue-200">Tiket Terjual</p>
+          </div>
+          <div>
+            <p className="text-yellow-400 text-xl font-bold">1200+</p>
+            <p className="text-blue-200">Event Aktif</p>
+          </div>
+          <div>
+            <p className="text-yellow-400 text-xl font-bold">98%</p>
+            <p className="text-blue-200">Kepuasan</p>
+          </div>
+          <div>
+            <p className="text-yellow-400 text-xl font-bold">34</p>
+            <p className="text-blue-200">Kota</p>
+          </div>
+        </div>
+      </section>
+
+      {/* ON GOING EVENT */}
+      <section className="py-12">
+        <h2 className="mb-6 text-center text-2xl font-bold">On Going Event</h2>
+
+        <div className="mx-auto grid max-w-6xl gap-6 md:grid-cols-3">
+          {events.map((event) => (
+            <Card key={event.id} className="overflow-hidden">
+              <CardContent className="p-0">
+                <figure>
+                  <img
+                    src={event.image_url}
+                    alt={event.name}
+                    className="h-44 w-full object-cover"
+                  />
+                  <figcaption className="space-y-1 p-4">
+                    <p className="font-semibold">{event.name}</p>
+                    <p className="text-sm text-slate-500">{event.location}</p>
+                  </figcaption>
+                </figure>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+
+        <div className="text-center mt-6">
+          <Link to="/event">
+          <button className="bg-[#F5B041] text-black px-6 py-3 rounded-full shadow-lg hover:scale-105 transition">
+            Lihat Semua Event →
+          </button>
+          </Link>
+        </div>
+      </section>
+
+      {/* Footer Contact Section */}
+      <footer className="bg-slate-900 py-10 mt-16">
+        <div className="mx-auto max-w-4xl px-6 flex flex-col md:flex-row items-center md:justify-between gap-6">
+          <div className="text-center md:text-left">
+            <h3 className="text-2xl font-bold text-white mb-2">Contact Us</h3>
+            <p className="text-blue-200 text-lg">We'd love to hear from you!</p>
+          </div>
+          <div className="flex flex-col items-center md:items-end gap-2">
+            <a href="mailto:hello@ticketmu.com" className="text-lg text-[#F5B041] font-semibold hover:underline">hello@ticketmu.com</a>
+            <div className="flex gap-4 mt-2">
+              <a href="https://instagram.com/ticketmu" target="_blank" rel="noopener noreferrer" aria-label="Instagram" className="hover:text-[#F5B041] text-blue-200 transition">
+                <svg width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><rect width="20" height="20" x="2" y="2" rx="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" x2="17.51" y1="6.5" y2="6.5"/></svg>
+              </a>
+              <a href="https://wa.me/6281234567890" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp" className="hover:text-[#F5B041] text-blue-200 transition">
+                <svg width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path d="M20.52 3.48A12 12 0 1 0 4.5 19.5l-1.32 4.84a1 1 0 0 0 1.22 1.22l4.84-1.32A12 12 0 0 0 20.52 3.48z"/><path d="M16.24 7.76a5.5 5.5 0 0 1-7.78 7.78l-1.06-1.06a1 1 0 0 1 0-1.42l1.06-1.06a1 1 0 0 1 1.42 0l1.06 1.06a1 1 0 0 1 0 1.42l-1.06 1.06"/></svg>
+              </a>
+            </div>
+          </div>
+        </div>
+        <div className="mt-8 text-center text-blue-400 text-sm">&copy; {new Date().getFullYear()} TicketMu. All rights reserved.</div>
+      </footer>
+
+    </div>
+  )
+}
