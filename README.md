@@ -7,8 +7,8 @@ Platform pembelian tiket acara berbasis web yang memudahkan pengguna untuk memes
 ![Tech Stack](https://img.shields.io/badge/TailwindCSS-4.0-06B6D4?logo=tailwindcss)
 ![Tech Stack](https://img.shields.io/badge/Supabase-PostgreSQL-3ECF8E?logo=supabase)
 
-## Kelompok 20 - Sistem Manajemen Basis Data
-1. Mohammad Khirz El Jausyan
+## Kelompok 20 - Sistem Manajemen Basis Data 
+1. Mohammad Khirz El Jausyan ok
 2. Athaya Khairani Adi
 3. Muhammad Arifin Umasangadji
 4. Andi Abdul Malik Imaduddien
@@ -177,4 +177,17 @@ npm run preview
 
 ---
 
+## cara push
+```sh
+git init
+```
+```sh
+git add .
+```
+```sh
+git commit -m "nambahin sesatu texks random"
+```
+```sh
+git push
+```
 **Dibuat dengan ❤️ menggunakan Vue + Supabase**
