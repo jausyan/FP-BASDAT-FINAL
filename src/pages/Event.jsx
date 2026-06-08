@@ -6,6 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../co
 import { Input } from "../components/ui/input"
 import { getCurrentUser } from "../lib/authSession"
 import { supabase } from "../lib/supabase"
+import Navbar from "../components/Navbar"
 
 // === IMPORT GAMBAR LOKAL ===
 import techExpoImg from "../assets/TechIndo.jpg"
@@ -119,182 +120,256 @@ export default function Event() {
   const displayedOrders = isExpanded ? myOrders : myOrders.slice(0, 3)
 
   return (
-    <div className="min-h-screen bg-slate-50 p-6 md:p-10">
-      <div className="mx-auto max-w-6xl space-y-6 text-left">
-        
-        {/* HERO BANNER */}
-        <section className="rounded-2xl bg-gradient-to-r from-[#0F2A5F] to-[#1E4DB7] p-8 text-white shadow-lg relative overflow-hidden">
-          <div className="absolute right-0 top-0 w-32 h-32 bg-yellow-400/10 rounded-full blur-2xl pointer-events-none" />
-          <h1 className="mb-2 text-3xl font-bold text-white md:text-4xl">
-            Jelajahi Semua <span className="text-yellow-400">Event</span>
-          </h1>
-          <p className="max-w-2xl text-sm text-blue-100 md:text-base">
-            Menampilkan event langsung dari database Supabase dan hanya event dengan tiket tersedia yang bisa dipesan.
-          </p>
-        </section>
+    <div className="w-full min-h-screen bg-slate-50">
+      <Navbar isLoggedIn={Boolean(currentUser?.id)} accountName={currentUser?.username ?? ""} sticky />
 
+      {/* HERO BANNER */}
+      <section className="w-full bg-gradient-to-r from-[#0F2A5F] to-[#1E4DB7] text-white py-16 px-6">
+        <div className="max-w-6xl mx-auto flex flex-col md:flex-row justify-between items-center gap-10">
+          <div className="flex-1 text-center md:text-left">
+            <h1 className="text-4xl md:text-5xl font-bold mb-4">
+              Discover <span className="text-[#F5B041]">Events</span>
+            </h1>
+            <p className="text-blue-200 text-lg max-w-2xl">
+              From spectacular concerts to art exhibitions, sporting events, and cultural festivals — find your best experience only on TicketMu.
+            </p>
+          </div>
+          <div className="hidden md:block">
+             <div className="bg-white/10 backdrop-blur-md p-6 rounded-2xl border border-white/20">
+                <div className="flex items-center gap-3 mb-4">
+                  <div className="w-3 h-3 rounded-full bg-[#F5B041]" />
+                  <p className="text-sm font-semibold">Live Events</p>
+                </div>
+                <p className="text-2xl font-bold">24M+</p>
+                <p className="text-xs text-blue-200">Tickets Sold Worldwide</p>
+             </div>
+          </div>
+        </div>
+      </section>
+
+      <div className="mx-auto max-w-6xl space-y-10 px-6 py-12 text-left">
+        
         {/* SEARCH & FILTER */}
-        <Card className="border-none shadow-sm">
-          <CardContent className="space-y-4 p-5 md:p-6">
+        <div className="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 flex flex-col md:flex-row gap-4 items-center -mt-20 relative z-10">
+          <div className="relative flex-1 w-full">
+            <svg xmlns="http://www.w3.org/2000/svg" className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
             <Input
               value={keyword}
               onChange={(event) => setKeyword(event.target.value)}
               placeholder="Cari event, artis, kategori, atau kota..."
-              className="focus-visible:ring-blue-600"
+              className="pl-10 h-12 rounded-xl border-slate-200 focus:ring-[#F5B041] focus:border-[#F5B041]"
             />
-            <div className="flex flex-wrap gap-2">
-              {categories.map((item) => (
-                <Button
-                  key={item}
-                  type="button"
-                  variant={item === activeCategory ? "default" : "secondary"}
-                  size="sm"
-                  onClick={() => setActiveCategory(item)}
-                  className={item === activeCategory ? "bg-[#1E4DB7] hover:bg-[#0F2A5F] text-white" : "bg-slate-200/70 text-slate-700 hover:bg-slate-200"}
-                >
-                  {item}
-                </Button>
-              ))}
+          </div>
+          <div className="flex flex-wrap gap-2 w-full md:w-auto">
+            {categories.map((item) => (
+              <button
+                key={item}
+                onClick={() => setActiveCategory(item)}
+                className={`px-4 py-2 rounded-xl text-sm font-bold transition-all ${
+                  item === activeCategory 
+                  ? "bg-[#0F2A5F] text-white shadow-md shadow-blue-900/20" 
+                  : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+                }`}
+              >
+                {item}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* LIST CARD EVENT */}
+        <section>
+          <div className="flex justify-between items-end mb-8">
+            <div>
+              <h2 className="text-2xl font-bold text-slate-900">Featured Events</h2>
+              <p className="text-slate-500 text-sm">Discover trending events happening now</p>
             </div>
-          </CardContent>
-        </Card>
+            <div className="text-sm font-bold text-[#0F2A5F]">
+              Showing {filteredEvents.length} results
+            </div>
+          </div>
 
-        {/* LIST CARD EVENT (ATAS) */}
-        <section className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {filteredEvents.map((event) => {
-            const tickets = event.tickets ?? []
-            const totalAvailable = tickets.reduce((sum, ticket) => sum + Number(ticket.available ?? 0), 0)
-            const minPrice =
-              tickets.length > 0 ? Math.min(...tickets.map((ticket) => Number(ticket.price ?? 0))) : 0
+          {loading ? (
+             <div className="flex justify-center py-20">
+               <p className="text-slate-400 animate-pulse font-medium">Memuat event menarik untukmu...</p>
+             </div>
+          ) : filteredEvents.length === 0 ? (
+             <div className="bg-white p-12 rounded-2xl text-center border border-dashed border-slate-200">
+                <p className="text-slate-500 font-medium">Maaf, event yang kamu cari belum tersedia.</p>
+                <button onClick={() => {setKeyword(""); setActiveCategory("Semua")}} className="mt-4 text-[#0F2A5F] font-bold hover:underline">Reset Pencarian</button>
+             </div>
+          ) : (
+            <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
+              {filteredEvents.map((event) => {
+                const tickets = event.tickets ?? []
+                const totalAvailable = tickets.reduce((sum, ticket) => sum + Number(ticket.available ?? 0), 0)
+                const minPrice =
+                  tickets.length > 0 ? Math.min(...tickets.map((ticket) => Number(ticket.price ?? 0))) : 0
 
-            return (
-              <Card key={event.id} className="overflow-hidden hover:shadow-md transition duration-300 flex flex-col justify-between border border-slate-100 bg-white">
-                <div>
-                  <div className="h-44 w-full overflow-hidden bg-slate-200">
-                    <img src={getEventImage(event.name)} alt={event.name} className="w-full h-full object-cover" />
-                  </div>
-                  <CardHeader className="space-y-1.5 p-5">
-                    <div className="flex items-center justify-between gap-2">
-                      <Badge className="bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-50 font-medium px-2.5 py-0.5 rounded-md">{event.category}</Badge>
-                      <span className="text-xs font-medium text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md">{event.location}</span>
+                return (
+                  <Card key={event.id} className="overflow-hidden hover:shadow-xl transition-all duration-300 flex flex-col justify-between border-none shadow-md group">
+                    <div>
+                      <div className="h-52 w-full overflow-hidden relative">
+                        <img src={getEventImage(event.name)} alt={event.name} className="w-full h-full object-cover group-hover:scale-110 transition duration-500" />
+                        <div className="absolute top-4 left-4">
+                          <Badge className="bg-[#0F2A5F] text-white border-none px-3 py-1 rounded-lg font-bold shadow-lg">{event.category}</Badge>
+                        </div>
+                      </div>
+                      <CardHeader className="space-y-2 p-6">
+                        <div className="flex items-center gap-2 text-[#F5B041] font-bold text-xs uppercase tracking-wider">
+                          <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                          </svg>
+                          {event.location}
+                        </div>
+                        <CardTitle className="text-xl font-extrabold text-[#0F2A5F] line-clamp-2 leading-tight">{event.name}</CardTitle>
+                        <CardDescription className="text-sm font-bold text-slate-400">
+                          Starts from <span className="text-[#0F2A5F]">{minPrice > 0 ? formatRupiah(minPrice) : "Price not available"}</span>
+                        </CardDescription>
+                      </CardHeader>
                     </div>
-                    <CardTitle className="text-xl font-bold text-slate-800 line-clamp-1 pt-1">{event.name}</CardTitle>
-                    <CardDescription className="text-sm font-semibold text-amber-600">
-                      {minPrice > 0 ? `Mulai dari ${formatRupiah(minPrice)}` : "Harga belum tersedia"}
-                    </CardDescription>
-                    <p className="text-xs font-medium text-slate-500 pt-0.5">Tersedia: <span className="text-slate-700 font-bold">{totalAvailable}</span> tiket</p>
-                  </CardHeader>
-                </div>
-                <CardContent className="p-5 pt-0">
-                  <Link to={currentUser?.id ? `/ticket-registration?eventId=${event.id}` : "/masuk"}>
-                    <Button 
-                      className={`w-full font-semibold transition ${
-                        totalAvailable <= 0 ? "bg-slate-300 text-slate-500" : "bg-[#F5B041] text-black hover:bg-[#e09e34]"
-                      }`} 
-                      disabled={totalAvailable <= 0}
-                    >
-                      {totalAvailable <= 0 ? "Tiket Habis" : "Pesanan"}
-                    </Button>
-                  </Link>
-                </CardContent>
-              </Card>
-            )
-          })}
+                    <CardContent className="p-6 pt-0 flex items-center justify-between">
+                      <div className="text-xs font-bold text-slate-400">
+                        {totalAvailable} tickets left
+                      </div>
+                      <Link to={currentUser?.id ? `/ticket-registration?eventId=${event.id}` : "/masuk"}>
+                        <Button 
+                          className={`rounded-xl px-6 font-extrabold transition-all shadow-md ${
+                            totalAvailable <= 0 
+                            ? "bg-slate-200 text-slate-400" 
+                            : "bg-[#F5B041] text-[#0F2A5F] hover:bg-[#0F2A5F] hover:text-white hover:scale-105"
+                          }`} 
+                          disabled={totalAvailable <= 0}
+                        >
+                          {totalAvailable <= 0 ? "Sold Out" : "Book Now"}
+                        </Button>
+                      </Link>
+                    </CardContent>
+                  </Card>
+                )
+              })}
+            </div>
+          )}
         </section>
 
-        {/* SECTION LIST PESANAN KOTAK PANJANG (BAWAH) */}
-        <section className="pt-6 space-y-4">
-          <h2 className="text-2xl font-bold text-slate-800">My Order</h2>
+        {/* SECTION LIST PESANAN */}
+        <section className="pt-10 border-t border-slate-200">
+          <div className="flex items-center gap-3 mb-6">
+            <div className="w-10 h-10 rounded-xl bg-[#F5B041]/10 flex items-center justify-center text-[#F5B041]">
+              <svg xmlns="http://www.w3.org/2000/svg" className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
+              </svg>
+            </div>
+            <h2 className="text-2xl font-extrabold text-[#0F2A5F]">My Active Orders</h2>
+          </div>
 
           {!currentUser?.id ? (
-            <Card className="border border-slate-200">
-              <CardContent className="p-6 text-center text-slate-500 font-medium">
-                Silakan login untuk melihat pesanan dan melakukan pembatalan.
-              </CardContent>
-            </Card>
+            <div className="bg-white p-8 rounded-2xl text-center border border-slate-200 shadow-sm">
+              <p className="text-slate-500 font-bold mb-4">Log in to view your orders and manage cancellations.</p>
+              <Link to="/masuk">
+                <Button className="bg-[#0F2A5F] text-white px-8 py-2 rounded-xl font-bold hover:bg-[#F5B041] hover:text-[#0F2A5F] transition-all">
+                  Login Now
+                </Button>
+              </Link>
+            </div>
           ) : loadingOrders ? (
-            <div className="text-center text-sm text-slate-500">Memuat riwayat tiket...</div>
+            <div className="text-center py-10">
+               <p className="text-slate-400 animate-pulse font-bold">Syncing your orders...</p>
+            </div>
           ) : myOrders.length === 0 ? (
-            <Card className="border border-slate-200">
-              <CardContent className="p-6 text-center text-slate-500 font-medium">
-                Kamu belum memiliki pesanan tiket aktif.
-              </CardContent>
-            </Card>
+            <div className="bg-white p-12 rounded-2xl text-center border border-dashed border-slate-200">
+              <p className="text-slate-400 font-bold mb-2">No active orders yet.</p>
+              <p className="text-xs text-slate-300">Once you book an event, it will appear here.</p>
+            </div>
           ) : (
             <div className="space-y-4">
-              {/* Iterasi array yang sudah difilter/dipotong */}
               {displayedOrders.map((order) => {
                 const firstDetail = order.order_details?.[0]
                 const eventInfo = firstDetail?.tickets?.events
                 const cancellation = Array.isArray(order.cancellations) ? order.cancellations[0] : order.cancellations
 
                 return (
-                  <Card key={order.id} className="border border-slate-200 shadow-sm overflow-hidden bg-white p-5 flex flex-col sm:flex-row items-center justify-between gap-4 transition duration-200">
-                    
-                    {/* SISI KIRI: DETAIL INFORMASI TIKET */}
+                  <Card key={order.id} className="border-none shadow-md overflow-hidden bg-white p-6 flex flex-col sm:flex-row items-center justify-between gap-6 transition duration-300 hover:translate-x-1 border-l-4 border-l-[#F5B041]">
                     <div className="flex-1 text-left w-full sm:w-auto">
-                      <div className="flex flex-wrap items-center justify-start gap-2 mb-1">
-                        <h3 className="text-lg font-bold text-slate-800">{eventInfo?.name ?? "Event Tidak Diketahui"}</h3>
-                        <Badge className="bg-blue-50 text-blue-700 border border-blue-200 capitalize">
+                      <div className="flex flex-wrap items-center justify-start gap-3 mb-2">
+                        <h3 className="text-lg font-extrabold text-[#0F2A5F]">{eventInfo?.name ?? "Unknown Event"}</h3>
+                        <Badge className={`px-2 py-0.5 rounded-md font-bold text-[10px] uppercase ${
+                          order.status === 'paid' ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-500'
+                        }`}>
                           {order.status}
                         </Badge>
                       </div>
-                      <p className="text-xs text-slate-500">
-                        Tanggal order: {formatDateTime(order.order_date)} • Total: <span className="font-bold text-slate-700">{formatRupiah(Number(order.total_amount))}</span>
-                      </p>
-                      <p className="text-xs font-semibold text-slate-600 mt-1">
-                        Tiket: <span className="text-blue-700 font-bold">{firstDetail?.tickets?.ticket_type ?? "Regular"}</span> • Qty: {firstDetail?.quantity ?? 0} Tiket • Lokasi: {eventInfo?.location ?? "-"}
-                      </p>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-1">
+                        <p className="text-xs font-bold text-slate-400 flex items-center gap-1">
+                          <svg xmlns="http://www.w3.org/2000/svg" className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                          </svg>
+                          {formatDateTime(order.order_date)}
+                        </p>
+                        <p className="text-xs font-bold text-slate-400 flex items-center gap-1">
+                          <svg xmlns="http://www.w3.org/2000/svg" className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 5v2m0 4v2m0 4v2M5 5a2 2 0 00-2 2v3a2 2 0 110 4v3a2 2 0 002 2h14a2 2 0 002-2v-3a2 2 0 110-4V7a2 2 0 00-2-2H5z" />
+                          </svg>
+                          {firstDetail?.quantity}x {firstDetail?.tickets?.ticket_type}
+                        </p>
+                      </div>
                     </div>
 
-                    {/* SISI KANAN: TOMBOL AJUKAN PEMBATALAN MERAH */}
-                    <div className="w-full sm:w-auto flex-shrink-0 text-right">
+                    <div className="w-full sm:w-auto flex flex-col items-end gap-2">
+                      <p className="text-xl font-extrabold text-[#0F2A5F]">{formatRupiah(Number(order.total_amount))}</p>
                       {cancellation ? (
-                        <Badge className={`px-3 py-1 text-xs font-bold uppercase ${
-                          cancellation.approval_status === "approved" ? "bg-green-100 text-green-700 border border-green-300" : "bg-amber-100 text-amber-700 border border-amber-300"
+                        <Badge className={`px-4 py-1.5 rounded-full text-[10px] font-extrabold uppercase shadow-sm ${
+                          cancellation.approval_status === "approved" ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-700"
                         }`}>
-                          Status Cancel: {cancellation.approval_status}
+                          {cancellation.approval_status === "pending" ? "Cancellation Pending" : "Ticket Cancelled"}
                         </Badge>
                       ) : (
-                        <Button
-                          type="button"
+                        <button
                           onClick={() => navigate(`/my-order?orderId=${order.id}`)}
-                          className="bg-red-500 hover:bg-red-600 text-white font-bold text-sm px-5 py-2.5 transition w-full sm:w-auto"
+                          className="bg-red-50 text-red-600 hover:bg-red-600 hover:text-white px-5 py-2 rounded-xl font-extrabold text-xs transition-all border border-red-100 shadow-sm"
                         >
-                          Ajukan Pembatalan
-                        </Button>
+                          Cancel Ticket
+                        </button>
                       )}
                     </div>
-
                   </Card>
                 )
               })}
 
-              {/* BUTTON SELENGKAPNYA MINIMALIS (Hanya muncul jika tiket user > 3) */}
               {myOrders.length > 3 && (
-                <div className="text-center pt-2">
+                <div className="text-center pt-4">
                   <button
                     type="button"
                     onClick={() => setIsExpanded(!isExpanded)}
-                    className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-[#1E4DB7] transition duration-200 focus:outline-none bg-slate-100/60 hover:bg-slate-100 px-4 py-1.5 rounded-full border border-slate-200"
+                    className="inline-flex items-center gap-2 text-sm font-extrabold text-[#0F2A5F] hover:text-[#F5B041] transition-all bg-white px-6 py-2 rounded-full border border-slate-100 shadow-sm"
                   >
-                    {isExpanded ? (
-                      <>
-                        Sembunyikan Pesanan <span className="text-sm">⬆</span>
-                      </>
-                    ) : (
-                      <>
-                        Selengkapnya <span className="text-sm">⬇</span>
-                      </>
-                    )}
+                    {isExpanded ? "Show Less" : "View All Orders"}
+                    <span className={`transition-transform duration-300 ${isExpanded ? 'rotate-180' : ''}`}>⬇</span>
                   </button>
                 </div>
               )}
             </div>
           )}
         </section>
-
       </div>
+
+      {/* FOOTER */}
+      <footer className="bg-slate-900 py-12 mt-20">
+        <div className="mx-auto max-w-4xl px-6 flex flex-col md:flex-row items-center justify-between gap-8">
+          <div className="text-center md:text-left">
+            <h3 className="text-3xl font-extrabold text-white mb-2">Ticket<span className="text-[#F5B041]">Mu</span></h3>
+            <p className="text-blue-200/60 font-bold">The Way to Your Best Experience</p>
+          </div>
+          <div className="flex flex-col items-center md:items-end gap-3">
+             <p className="text-xs font-bold text-blue-200/40 uppercase tracking-widest">Support</p>
+             <a href="mailto:hello@ticketmu.com" className="text-xl text-[#F5B041] font-extrabold hover:underline transition-all">admin-cs@ticketmu.com</a>
+          </div>
+        </div>
+        <div className="mt-12 text-center text-blue-200/20 text-xs font-bold">&copy; {new Date().getFullYear()} TicketMu. All rights reserved. Any illegal activities carried out on this site will be punished in accordance with applicable regulations.</div>
+      </footer>
     </div>
   )
 }

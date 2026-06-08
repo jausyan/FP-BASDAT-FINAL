@@ -49,6 +49,12 @@ export default function Admin() {
       return
     }
     fetchAllData()
+
+    // Cleanup: clear admin user when leaving the admin panel
+    // This ensures "every enter requires admin login"
+    return () => {
+      clearAdminUser()
+    }
   }, [adminUser, navigate])
 
   const handleLogout = () => {
@@ -179,42 +185,45 @@ export default function Admin() {
 
   return (
     <div className="min-h-screen bg-slate-50">
-      <Navbar isLoggedIn={Boolean(adminUser?.id)} accountName={adminUser?.username ?? ""} />
+      <Navbar isLoggedIn={Boolean(adminUser?.id)} accountName={adminUser?.username ?? ""} sticky />
 
-      <div className="max-w-7xl mx-auto py-10 px-6">
-        <div className="flex justify-between items-center mb-8">
+      {/* Hero Section for Admin */}
+      <section className="w-full bg-gradient-to-r from-[#0F2A5F] to-[#1E4DB7] text-white py-12 px-6">
+        <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-6">
           <div>
-            <h1 className="text-3xl font-bold text-slate-900">Admin Panel</h1>
-            <p className="text-slate-500">Kelola pembatalan tiket dan pantau transaksi</p>
+            <h1 className="text-4xl font-bold">Admin <span className="text-[#F5B041]">Panel</span></h1>
+            <p className="text-blue-200 mt-2">Manage cancellations and monitor transactions in real-time.</p>
           </div>
-          <div className="flex gap-2 bg-white p-1 rounded-lg border border-slate-200">
+          <div className="flex gap-2 bg-white/10 backdrop-blur-md p-1 rounded-xl border border-white/20">
             <button
               onClick={() => setActiveTab("dashboard")}
-              className={`px-4 py-2 rounded-md text-sm font-medium transition ${
-                activeTab === "dashboard" ? "bg-blue-600 text-white shadow-sm" : "text-slate-600 hover:bg-slate-100"
+              className={`px-6 py-2 rounded-lg text-sm font-bold transition ${
+                activeTab === "dashboard" ? "bg-[#F5B041] text-black shadow-lg" : "text-white hover:bg-white/10"
               }`}
             >
               Dashboard
             </button>
             <button
               onClick={() => setActiveTab("cancellations")}
-              className={`px-4 py-2 rounded-md text-sm font-medium transition ${
-                activeTab === "cancellations" ? "bg-blue-600 text-white shadow-sm" : "text-slate-600 hover:bg-slate-100"
+              className={`px-6 py-2 rounded-lg text-sm font-bold transition ${
+                activeTab === "cancellations" ? "bg-[#F5B041] text-black shadow-lg" : "text-white hover:bg-white/10"
               }`}
             >
               Cancellations
             </button>
             <button
               onClick={() => setActiveTab("transactions")}
-              className={`px-4 py-2 rounded-md text-sm font-medium transition ${
-                activeTab === "transactions" ? "bg-blue-600 text-white shadow-sm" : "text-slate-600 hover:bg-slate-100"
+              className={`px-6 py-2 rounded-lg text-sm font-bold transition ${
+                activeTab === "transactions" ? "bg-[#F5B041] text-black shadow-lg" : "text-white hover:bg-white/10"
               }`}
             >
               Transactions
             </button>
           </div>
         </div>
+      </section>
 
+      <div className="max-w-7xl mx-auto py-10 px-6">
         {loading ? (
           <div className="flex justify-center items-center h-64">
             <p className="text-slate-500 animate-pulse">Memuat data panel admin...</p>
@@ -244,9 +253,9 @@ export default function Admin() {
                                 <span className="text-rose-700 font-medium">Total Refund Keluar</span>
                                 <span className="text-rose-700 font-bold">{formatRupiah(stats.totalRefund)}</span>
                             </div>
-                            <div className="flex justify-between items-center p-3 bg-blue-50 rounded-lg border-t border-blue-200">
-                                <span className="text-blue-700 font-bold">Net Revenue</span>
-                                <span className="text-blue-700 font-extrabold">{formatRupiah(stats.totalRevenue - stats.totalRefund)}</span>
+                            <div className="flex justify-between items-center p-3 bg-blue-50 rounded-lg border-t border-[#F5B041]">
+                                <span className="text-[#0F2A5F] font-bold">Net Revenue</span>
+                                <span className="text-[#0F2A5F] font-extrabold">{formatRupiah(stats.totalRevenue - stats.totalRefund)}</span>
                             </div>
                         </CardContent>
                     </Card>
@@ -297,7 +306,7 @@ export default function Admin() {
 
                           return (
                             <tr key={c.id} className="hover:bg-slate-50 transition">
-                              <td className="px-6 py-4 font-mono text-xs text-blue-600">{(c.order_id || "").substring(0, 8)}</td>
+                              <td className="px-6 py-4 font-mono text-xs text-[#F5B041] font-bold">{(c.order_id || "").substring(0, 8)}</td>
                               <td className="px-6 py-4 text-sm font-medium">{c.orders?.users?.name || "Unknown"}</td>
                               <td className="px-6 py-4 text-sm text-slate-500 max-w-xs truncate">{c.reason}</td>
                               <td className="px-6 py-4 text-sm text-slate-500">{formatDate(c.requested_at)}</td>
@@ -320,7 +329,7 @@ export default function Admin() {
                                     size="sm"
                                     disabled={!isPending}
                                     onClick={() => handleAction(c.id, "approved", pct, total)}
-                                    className="bg-emerald-600 hover:bg-emerald-700 h-8 px-3"
+                                    className="bg-[#F5B041] hover:bg-[#e09e34] text-black h-8 px-3 font-bold"
                                   >
                                     Approve
                                   </Button>
@@ -362,7 +371,7 @@ export default function Admin() {
                     <tbody className="divide-y divide-slate-100 bg-white">
                       {orders.map((o) => (
                         <tr key={o.id} className="hover:bg-slate-50 transition">
-                          <td className="px-6 py-4 font-mono text-xs text-blue-600">{(o.id || "").substring(0, 8)}</td>
+                          <td className="px-6 py-4 font-mono text-xs text-[#F5B041] font-bold">{(o.id || "").substring(0, 8)}</td>
                           <td className="px-6 py-4 text-sm font-medium">{o.users?.name || "Unknown"}</td>
                           <td className="px-6 py-4 text-sm text-slate-500">{formatDate(o.order_date)}</td>
                           <td className="px-6 py-4 text-sm font-bold text-slate-900">{formatRupiah(o.total_amount)}</td>
@@ -392,8 +401,8 @@ export default function Admin() {
 
 function StatCard({ title, value, color }) {
   const colors = {
-    blue: "border-l-blue-500 text-blue-600",
-    amber: "border-l-amber-500 text-amber-600",
+    blue: "border-l-[#0F2A5F] text-[#0F2A5F]",
+    amber: "border-l-[#F5B041] text-[#F5B041]",
     emerald: "border-l-emerald-500 text-emerald-600",
     rose: "border-l-rose-500 text-rose-600",
   }

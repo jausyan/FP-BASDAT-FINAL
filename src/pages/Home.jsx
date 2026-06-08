@@ -30,6 +30,30 @@ const getEventImage = (eventName) => {
   return techExpoImg
 }
 
+function CountUp({ end, duration = 2000, suffix = "" }) {
+  const [count, setCount] = useState(0)
+
+  useEffect(() => {
+    let startTime = null
+    const animate = (timestamp) => {
+      if (!startTime) startTime = timestamp
+      const progress = Math.min((timestamp - startTime) / duration, 1)
+      setCount(Math.floor(progress * end))
+      if (progress < 1) {
+        requestAnimationFrame(animate)
+      }
+    }
+    requestAnimationFrame(animate)
+  }, [end, duration])
+
+  return (
+    <span>
+      {count}
+      {suffix}
+    </span>
+  )
+}
+
 export default function Home() {
   const [events, setEvents] = useState([])
   const [currentUser, setCurrentUser] = useState(() => getCurrentUser())
@@ -65,7 +89,7 @@ export default function Home() {
 
   return (
     <div className="w-full min-h-screen">
-      <Navbar isLoggedIn={Boolean(currentUser?.id)} accountName={currentUser?.username ?? ""} />
+      <Navbar isLoggedIn={Boolean(currentUser?.id)} accountName={currentUser?.username ?? ""} sticky />
 
       {/* HERO */}
       <section className="w-full bg-gradient-to-r from-[#0F2A5F] to-[#1E4DB7] text-white py-20">
@@ -83,7 +107,7 @@ export default function Home() {
             </h1>
 
             <p className="mt-4 text-blue-200">
-              From spectacular concerts to art exhibitions, sporting events, and cultural festivals — all tickets are available at TiketMu with an easy process and transparent refunds.
+              Konser spektakuler hingga pameran seni, acara olahraga, dan festival budaya — semua tiket tersedia di TiketMu dengan proses yang mudah dan pengembalian dana yang transparan..
             </p>
 
             <div className="mt-6 flex flex-col md:flex-row gap-4 items-center justify-center w-full md:w-auto">
@@ -122,19 +146,27 @@ export default function Home() {
         {/* STATS */}
         <div className="bg-white/5 backdrop-blur-md rounded-xl py-6 mt-10 grid grid-cols-2 md:grid-cols-4 text-center mx-6 md:mx-16 lg:mx-24">
           <div>
-            <p className="text-yellow-400 text-xl font-bold">24M+</p>
+            <p className="text-yellow-400 text-xl font-bold">
+              <CountUp end={24} suffix="M+" />
+            </p>
             <p className="text-blue-200">Tiket Terjual</p>
           </div>
           <div>
-            <p className="text-yellow-400 text-xl font-bold">1200+</p>
+            <p className="text-yellow-400 text-xl font-bold">
+              <CountUp end={1200} suffix="+" />
+            </p>
             <p className="text-blue-200">Event Aktif</p>
           </div>
           <div>
-            <p className="text-yellow-400 text-xl font-bold">98%</p>
+            <p className="text-yellow-400 text-xl font-bold">
+              <CountUp end={98} suffix="%" />
+            </p>
             <p className="text-blue-200">Kepuasan</p>
           </div>
           <div>
-            <p className="text-yellow-400 text-xl font-bold">34</p>
+            <p className="text-yellow-400 text-xl font-bold">
+              <CountUp end={34} />
+            </p>
             <p className="text-blue-200">Kota</p>
           </div>
         </div>
@@ -142,7 +174,7 @@ export default function Home() {
 
       {/* ON GOING EVENT */}
       <section className="py-12">
-        <h2 className="mb-6 text-center text-2xl font-bold text-slate-800">On Going Event</h2>
+        <h2 className="mb-6 text-center text-2xl font-bold text-white-800">On Going Event</h2>
 
         <div className="mx-auto grid max-w-6xl gap-6 px-6 md:grid-cols-3">
           {events.map((event) => {
@@ -203,7 +235,7 @@ export default function Home() {
             <p className="text-blue-200 text-lg">We'd love to hear from you!</p>
           </div>
           <div className="flex flex-col items-center md:items-end gap-2">
-            <a href="mailto:hello@ticketmu.com" className="text-lg text-[#F5B041] font-semibold hover:underline">hello@ticketmu.com</a>
+            <a href="mailto:hello@ticketmu.com" className="text-lg text-[#F5B041] font-semibold hover:underline">admin-cs@ticketmu.com</a>
             <div className="flex gap-4 mt-2">
               <a href="https://instagram.com/ticketmu" target="_blank" rel="noopener noreferrer" aria-label="Instagram" className="hover:text-[#F5B041] text-blue-200 transition">
                 <svg width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><rect width="20" height="20" x="2" y="2" rx="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" x2="17.51" y1="6.5" y2="6.5"/></svg>
@@ -214,7 +246,7 @@ export default function Home() {
             </div>
           </div>
         </div>
-        <div className="mt-8 text-center text-blue-400 text-sm">&copy; {new Date().getFullYear()} TicketMu. All rights reserved.</div>
+        <div className="mt-8 text-center text-blue-400 text-sm">&copy; {new Date().getFullYear()} TicketMu. All rights reserved. Any illegal activities carried out on this site will be punished in accordance with applicable regulations.  </div>
       </footer>
 
     </div>

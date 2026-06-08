@@ -66,10 +66,10 @@ export default function AdminLogin() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-slate-900">
+    <div className="min-h-screen flex items-center justify-center bg-gradient-to-r from-[#0F2A5F] to-[#1E4DB7]">
       <form className="bg-white w-[400px] p-8 rounded-2xl shadow-2xl" onSubmit={handleLogin}>
         <div className="text-center mb-8">
-          <h1 className="text-3xl font-extrabold text-slate-900">Tiket<span className="text-blue-600">Mu</span></h1>
+          <h1 className="text-3xl font-extrabold text-[#0F2A5F]">Ticket<span className="text-[#F5B041]">Mu</span></h1>
           <p className="text-slate-500 mt-2 font-medium">Admin Panel Access</p>
         </div>
 
@@ -80,8 +80,8 @@ export default function AdminLogin() {
               type="email"
               value={formData.email}
               onChange={handleChange("email")}
-              placeholder="admin@tiketmu.com"
-              className="w-full p-3 rounded-xl border border-slate-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none transition"
+              placeholder="admin@ticketmu.com"
+              className="w-full p-3 rounded-xl border border-slate-200 focus:border-[#F5B041] focus:ring-2 focus:ring-yellow-100 outline-none transition"
               required
             />
           </div>
@@ -93,7 +93,7 @@ export default function AdminLogin() {
               value={formData.password}
               onChange={handleChange("password")}
               placeholder="••••••••"
-              className="w-full p-3 rounded-xl border border-slate-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-200 outline-none transition"
+              className="w-full p-3 rounded-xl border border-slate-200 focus:border-[#F5B041] focus:ring-2 focus:ring-yellow-100 outline-none transition"
               required
             />
           </div>
@@ -107,7 +107,7 @@ export default function AdminLogin() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-xl font-bold shadow-lg shadow-blue-200 transition disabled:opacity-50 mt-4"
+            className="w-full bg-[#F5B041] hover:bg-[#e09e34] text-black py-3 rounded-xl font-bold shadow-lg transition disabled:opacity-50 mt-4"
           >
             {loading ? "Verifying..." : "Masuk ke Dashboard"}
           </button>

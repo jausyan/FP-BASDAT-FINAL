@@ -33,7 +33,7 @@ export function clearCurrentUser() {
 
 // Admin Session Functions
 export function getAdminUser() {
-  const raw = window.localStorage.getItem(ADMIN_STORAGE_KEY)
+  const raw = window.sessionStorage.getItem(ADMIN_STORAGE_KEY)
   if (!raw) return null
   try {
     const parsed = JSON.parse(raw)
@@ -51,9 +51,9 @@ export function setAdminUser(user) {
     email: user.email,
     role: 'admin'
   }
-  window.localStorage.setItem(ADMIN_STORAGE_KEY, JSON.stringify(session))
+  window.sessionStorage.setItem(ADMIN_STORAGE_KEY, JSON.stringify(session))
 }
 
 export function clearAdminUser() {
-  window.localStorage.removeItem(ADMIN_STORAGE_KEY)
+  window.sessionStorage.removeItem(ADMIN_STORAGE_KEY)
 }
