@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>TiketMu — Refund</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:wght@300;400;500;600&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<div id="app" class="show">
+  <div id="sidebar-container"></div>
+  <div class="main">
+    <div id="topbar-container"></div>
+    <div class="content">
+      <div class="table-card">
+        <div class="table-head">
+          <span class="table-head-title">Daftar Refund</span>
+          <button class="btn-refresh" onclick="loadRefunds()">↺ Refresh</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Cancellation ID</th>
+                <th>Metode</th>
+                <th>Jumlah Refund</th>
+                <th>Status</th>
+                <th>Diproses</th>
+                <th>Dibuat</th>
+              </tr>
+            </thead>
+            <tbody id="tb-refund">
+              <tr><td colspan="6" class="loading">Memuat data...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<div id="toast"></div>
+<script src="supabase.js"></script>
+<script>
+  requireAuth();
+  document.getElementById('sidebar-container').innerHTML = renderSidebar('refunds');
+  document.getElementById('topbar-container').innerHTML  = renderTopbar('Refund', 'Data Refund');
+
+  async function loadRefunds() {
+    const tb = document.getElementById('tb-refund');
+    tb.innerHTML = '<tr><td colspan="6" class="loading">Memuat...</td></tr>';
+    try {
+      const { data, error } = await sb.from('refunds').select('*').order('created_at', { ascending: false });
+      if (error) throw error;
+      if (!data || !data.length) { tb.innerHTML = '<tr><td colspan="6" class="empty-state">Belum ada data refund.</td></tr>'; return; }
+      tb.innerHTML = data.map(r => {
+        const sc   = r.refund_status === 'processed' ? 'badge-processed' : r.refund_status === 'pending' ? 'badge-pending' : 'badge-approved';
+        const tgl  = r.created_at    ? new Date(r.created_at).toLocaleDateString('id-ID',    { day:'2-digit', month:'short', year:'numeric' }) : '—';
+        const proc = r.processed_at  ? new Date(r.processed_at).toLocaleDateString('id-ID',  { day:'2-digit', month:'short', year:'numeric' }) : '—';
+        return `<tr>
+          <td class="mono">${(r.cancellation_id||'').substring(0,8)}…</td>
+          <td>${r.refund_method||'—'}</td>
+          <td style="font-weight:700;color:var(--ocean);">Rp${parseFloat(r.refund_amount||0).toLocaleString('id-ID')}</td>
+          <td><span class="badge ${sc}">${r.refund_status||'—'}</span></td>
+          <td style="font-size:12px;">${proc}</td>
+          <td style="font-size:12px;">${tgl}</td>
+        </tr>`;
+      }).join('');
+    } catch(e) {
+      tb.innerHTML = `<tr><td colspan="6" class="empty-state">Error: ${e.message}</td></tr>`;
+    }
+  }
+
+  loadRefunds();
+</script>
+</body>
+</html>

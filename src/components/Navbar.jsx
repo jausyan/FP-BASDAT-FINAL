@@ -12,6 +12,9 @@ export default function Navbar({ isLoggedIn = false, accountName = "" }) {
           <Link to="/" className="hover:text-yellow-300">
             Home Page
           </Link>
+          <Link to="/admin" className="hover:text-yellow-300">
+            Admin Panel
+          </Link>
           <a href="#Contact" className="hover:text-yellow-300">
             Contact
           </a>

@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>TiketMu — Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:wght@300;400;500;600&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<div id="app" class="show">
+  <div id="sidebar-container"></div>
+  <div class="main">
+    <div id="topbar-container"></div>
+    <div class="content">
+      <div class="stats-grid">
+        <div class="stat-card c-navy">
+          <div class="stat-label">Total Pembatalan</div>
+          <div class="stat-value" id="s-total">—</div>
+          <div class="stat-sub">Semua waktu</div>
+        </div>
+        <div class="stat-card c-warning">
+          <div class="stat-label">Menunggu Acc</div>
+          <div class="stat-value" id="s-pending">—</div>
+          <div class="stat-sub">Perlu diproses</div>
+        </div>
+        <div class="stat-card c-success">
+          <div class="stat-label">Disetujui</div>
+          <div class="stat-value" id="s-approved">—</div>
+          <div class="stat-sub">Sudah diproses</div>
+        </div>
+        <div class="stat-card c-danger">
+          <div class="stat-label">Ditolak</div>
+          <div class="stat-value" id="s-rejected">—</div>
+          <div class="stat-sub">Tidak disetujui</div>
+        </div>
+        <div class="stat-card c-ocean">
+          <div class="stat-label">Total Refund</div>
+          <div class="stat-value" id="s-refund">—</div>
+          <div class="stat-sub">Nilai refund keluar</div>
+        </div>
+      </div>
+      <div class="charts-grid">
+        <div class="chart-card">
+          <div class="chart-label">Status Pembatalan</div>
+          <div class="chart-wrap"><canvas id="c-status"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-label">Refund per Bulan (Rp)</div>
+          <div class="chart-wrap"><canvas id="c-month"></canvas></div>
+        </div>
+        <div class="chart-card full">
+          <div class="chart-label">Pembatalan per Order</div>
+          <div class="chart-wrap" style="height:180px"><canvas id="c-order"></canvas></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<div id="toast"></div>
+<script src="supabase.js"></script>
+<script>
+  const admin = requireAuth();
+  document.getElementById('sidebar-container').innerHTML = renderSidebar('dashboard');
+  document.getElementById('topbar-container').innerHTML = renderTopbar('Dashboard', 'Overview');
+
+  let cStatus = null, cMonth = null, cOrder = null;
+
+  async function loadDashboard() {
+    try {
+      const { data: cancels } = await sb.from('cancellations').select('*');
+      const { data: refunds } = await sb.from('refunds').select('*');
+      if (!cancels) return;
+      const total    = cancels.length;
+      const pending  = cancels.filter(c => c.approval_status === 'pending').length;
+      const approved = cancels.filter(c => c.approval_status === 'approved').length;
+      const rejected = cancels.filter(c => c.approval_status === 'rejected').length;
+      const totalRefund = refunds ? refunds.reduce((s,r) => s + (parseFloat(r.refund_amount)||0), 0) : 0;
+      document.getElementById('s-total').textContent    = total;
+      document.getElementById('s-pending').textContent  = pending;
+      document.getElementById('s-approved').textContent = approved;
+      document.getElementById('s-rejected').textContent = rejected;
+      document.getElementById('s-refund').textContent   = 'Rp' + Math.round(totalRefund/1000) + 'K';
+      drawStatus(pending, approved, rejected);
+      if (refunds) drawMonth(refunds);
+      drawOrder(cancels);
+    } catch(e) { console.error(e); }
+  }
+
+  function drawStatus(p, a, r) {
+    const ctx = document.getElementById('c-status').getContext('2d');
+    if (cStatus) cStatus.destroy();
+    cStatus = new Chart(ctx, {
+      type: 'doughnut',
+      data: { labels: ['Pending','Disetujui','Ditolak'], datasets: [{ data: [p,a,r], backgroundColor: ['#d98a20','#3d9e3d','#d94040'], borderWidth: 0 }] },
+      options: { responsive:true, maintainAspectRatio:false, plugins:{ legend:{ labels:{ color:'#5c5650', font:{ family:'DM Sans', size:12 } } } } }
+    });
+  }
+
+  function drawMonth(refunds) {
+    const m = {};
+    refunds.forEach(r => {
+      if (!r.created_at) return;
+      const k = new Date(r.created_at).toLocaleString('id-ID', { month:'short', year:'2-digit' });
+      m[k] = (m[k]||0) + (parseFloat(r.refund_amount)||0);
+    });
+    const labels = Object.keys(m).slice(-6);
+    const vals   = labels.map(l => Math.round(m[l]/1000));
+    const ctx = document.getElementById('c-month').getContext('2d');
+    if (cMonth) cMonth.destroy();
+    cMonth = new Chart(ctx, {
+      type: 'bar',
+      data: { labels, datasets: [{ data:vals, backgroundColor:'rgba(16,42,107,0.7)', borderRadius:6, borderSkipped:false }] },
+      options: { responsive:true, maintainAspectRatio:false, plugins:{ legend:{ display:false } }, scales:{ x:{ ticks:{ color:'#9d9589', font:{ family:'DM Sans', size:11 } }, grid:{ color:'#ede9e2' } }, y:{ ticks:{ color:'#9d9589', font:{ family:'DM Sans', size:11 } }, grid:{ color:'#ede9e2' } } } }
+    });
+  }
+
+  function drawOrder(cancels) {
+    const o = {};
+    cancels.forEach(c => { const k=(c.order_id||'?').substring(0,8); o[k]=(o[k]||0)+1; });
+    const sorted = Object.entries(o).sort((a,b)=>b[1]-a[1]).slice(0,7);
+    const ctx = document.getElementById('c-order').getContext('2d');
+    if (cOrder) cOrder.destroy();
+    cOrder = new Chart(ctx, {
+      type: 'bar', indexAxis: 'y',
+      data: { labels:sorted.map(([k])=>k+'…'), datasets:[{ data:sorted.map(([,v])=>v), backgroundColor:'rgba(1,81,133,0.65)', borderRadius:4, borderSkipped:false }] },
+      options: { responsive:true, maintainAspectRatio:false, plugins:{ legend:{ display:false } }, scales:{ x:{ ticks:{ color:'#9d9589', stepSize:1 }, grid:{ color:'#ede9e2' } }, y:{ ticks:{ color:'#5c5650', font:{ size:11 } }, grid:{ color:'transparent' } } } }
+    });
+  }
+
+  loadDashboard();
+</script>
+</body>
+</html>

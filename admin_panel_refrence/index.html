@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>TiketMu — Login</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:wght@300;400;500;600&family=Playfair+Display:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<div id="login-screen">
+  <div class="auth-card">
+    <div class="auth-logo">
+      <div class="auth-brand">Tiket<span>Mu</span></div>
+      <div class="auth-subtitle">Admin Panel — Kelola Pembatalan dan Refund</div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Email</label>
+      <input class="form-input" type="email" id="login-email" placeholder="admin@tiketmu.com" />
+    </div>
+    <div class="form-group">
+      <label class="form-label">Password</label>
+      <input class="form-input" type="password" id="login-pass" placeholder="••••••••" />
+    </div>
+    <button class="btn-full" onclick="doLogin()">Masuk ke Dashboard</button>
+    <div class="login-err" id="login-err">Email atau password salah.</div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script src="supabase.js"></script>
+<script>
+  if (getAdmin()) window.location.href = 'dashboard.html';
+
+  async function doLogin() {
+    const email = document.getElementById('login-email').value.trim();
+    const pass  = document.getElementById('login-pass').value;
+    const errEl = document.getElementById('login-err');
+    errEl.style.display = 'none';
+    if (!email || !pass) { errEl.style.display = 'block'; errEl.textContent = 'Isi email dan password.'; return; }
+    try {
+      const { data, error } = await sb.from('admin_users').select('*').eq('email', email).single();
+      if (error || !data) { errEl.style.display = 'block'; errEl.textContent = 'Email tidak ditemukan.'; return; }
+      if (data.password_hash !== pass) { errEl.style.display = 'block'; errEl.textContent = 'Password salah.'; return; }
+      localStorage.setItem('tm_admin', JSON.stringify(data));
+      window.location.href = 'dashboard.html';
+    } catch(e) {
+      errEl.style.display = 'block';
+      errEl.textContent = 'Error: ' + e.message;
+    }
+  }
+
+  document.addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+</script>
+</body>
+</html>

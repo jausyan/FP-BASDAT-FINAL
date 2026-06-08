@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>TiketMu — Admin Users</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:wght@300;400;500;600&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<div id="app" class="show">
+  <div id="sidebar-container"></div>
+  <div class="main">
+    <div id="topbar-container"></div>
+    <div class="content">
+      <div class="add-card">
+        <div class="add-card-title">+ Tambah Admin Baru</div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Username</label>
+            <input class="form-input" type="text" id="new-username" placeholder="johndoe" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Email</label>
+            <input class="form-input" type="email" id="new-email" placeholder="john@tiketmu.com" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Password</label>
+            <input class="form-input" type="password" id="new-pass" placeholder="••••••••" />
+          </div>
+          <button class="btn-add" onclick="addAdmin()">Tambah</button>
+        </div>
+      </div>
+      <div class="table-card">
+        <div class="table-head">
+          <span class="table-head-title">Admin Users</span>
+          <button class="btn-refresh" onclick="loadAdmins()">↺ Refresh</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Username</th>
+                <th>Email</th>
+                <th>Dibuat</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="tb-admins">
+              <tr><td colspan="4" class="loading">Memuat data...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<div id="toast"></div>
+<script src="supabase.js"></script>
+<script>
+  requireAuth();
+  document.getElementById('sidebar-container').innerHTML = renderSidebar('admins');
+  document.getElementById('topbar-container').innerHTML  = renderTopbar('Admin Users', 'Manajemen Akun');
+
+  async function loadAdmins() {
+    const tb = document.getElementById('tb-admins');
+    tb.innerHTML = '<tr><td colspan="4" class="loading">Memuat...</td></tr>';
+    try {
+      const { data, error } = await sb.from('admin_users').select('id, username, email, created_at');
+      if (error) throw error;
+      if (!data || !data.length) { tb.innerHTML = '<tr><td colspan="4" class="empty-state">Belum ada admin.</td></tr>'; return; }
+      tb.innerHTML = data.map(a => `<tr>
+        <td style="font-weight:600;">${a.username||'—'}</td>
+        <td style="color:var(--ocean);">${a.email}</td>
+        <td style="font-size:12px;">${a.created_at ? new Date(a.created_at).toLocaleDateString('id-ID') : '—'}</td>
+        <td><button class="btn-del" onclick="deleteAdmin('${a.id}')">Hapus</button></td>
+      </tr>`).join('');
+    } catch(e) {
+      tb.innerHTML = `<tr><td colspan="4" class="empty-state">Error: ${e.message}</td></tr>`;
+    }
+  }
+
+  async function addAdmin() {
+    const username = document.getElementById('new-username').value.trim();
+    const email    = document.getElementById('new-email').value.trim();
+    const pass     = document.getElementById('new-pass').value;
+    if (!username || !email || !pass) { toast('Lengkapi semua field!', 'warning'); return; }
+    try {
+      const { error } = await sb.from('admin_users').insert({ username, email, password_hash: pass, created_at: new Date().toISOString() });
+      if (error) throw error;
+      document.getElementById('new-username').value = '';
+      document.getElementById('new-email').value    = '';
+      document.getElementById('new-pass').value     = '';
+      toast('Admin berhasil ditambahkan!', 'success');
+      loadAdmins();
+    } catch(e) { toast('Error: ' + e.message, 'danger'); }
+  }
+
+  async function deleteAdmin(id) {
+    if (!confirm('Hapus admin ini?')) return;
+    const { error } = await sb.from('admin_users').delete().eq('id', id);
+    if (error) { toast('Error: ' + error.message, 'danger'); return; }
+    toast('Admin dihapus.', 'success');
+    loadAdmins();
+  }
+
+  loadAdmins();
+</script>
+</body>
+</html>

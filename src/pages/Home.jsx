@@ -1,9 +1,34 @@
 import { useEffect, useState } from "react"
 import { Link } from "react-router-dom"
-import { Card, CardContent } from "../components/ui/card"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../components/ui/card"
+import { Badge } from "../components/ui/badge"
+import { Button } from "../components/ui/button"
 import { getCurrentUser } from "../lib/authSession"
 import { supabase } from "../lib/supabase"
 import Navbar from "../components/Navbar"
+
+// === IMPORT GAMBAR LOKAL ===
+import techExpoImg from "../assets/TechIndo.jpg"
+import javaJazzImg from "../assets/javaa.jpeg"
+import persibImg from "../assets/persib.jpg"
+import sheilaImg from "../assets/sheila.jpg"
+
+function formatRupiah(value) {
+  return new Intl.NumberFormat("id-ID", {
+    style: "currency",
+    currency: "IDR",
+    maximumFractionDigits: 0,
+  }).format(value)
+}
+
+const getEventImage = (eventName) => {
+  const nameLower = (eventName ?? "").toLowerCase()
+  if (nameLower.includes("sheila") || nameLower.includes("on 7") || nameLower.includes("so7")) return sheilaImg
+  if (nameLower.includes("tech") || nameLower.includes("expo") || nameLower.includes("inti")) return techExpoImg
+  if (nameLower.includes("jazz") || nameLower.includes("java")) return javaJazzImg
+  if (nameLower.includes("persib") || nameLower.includes("arema") || nameLower.includes("bola")) return persibImg
+  return techExpoImg
+}
 
 export default function Home() {
   const [events, setEvents] = useState([])
@@ -13,7 +38,7 @@ export default function Home() {
     const fetchOnGoingEvents = async () => {
       const { data, error } = await supabase
         .from("events")
-        .select("id,name,location,image_url,tickets(available)")
+        .select("id,name,category,location,event_date,tickets(id,price,available,ticket_type)")
         .order("event_date", { ascending: true })
 
       if (error) return
@@ -117,31 +142,53 @@ export default function Home() {
 
       {/* ON GOING EVENT */}
       <section className="py-12">
-        <h2 className="mb-6 text-center text-2xl font-bold">On Going Event</h2>
+        <h2 className="mb-6 text-center text-2xl font-bold text-slate-800">On Going Event</h2>
 
-        <div className="mx-auto grid max-w-6xl gap-6 md:grid-cols-3">
-          {events.map((event) => (
-            <Card key={event.id} className="overflow-hidden">
-              <CardContent className="p-0">
-                <figure>
-                  <img
-                    src={event.image_url}
-                    alt={event.name}
-                    className="h-44 w-full object-cover"
-                  />
-                  <figcaption className="space-y-1 p-4">
-                    <p className="font-semibold">{event.name}</p>
-                    <p className="text-sm text-slate-500">{event.location}</p>
-                  </figcaption>
-                </figure>
-              </CardContent>
-            </Card>
-          ))}
+        <div className="mx-auto grid max-w-6xl gap-6 px-6 md:grid-cols-3">
+          {events.map((event) => {
+            const tickets = event.tickets ?? []
+            const totalAvailable = tickets.reduce((sum, ticket) => sum + Number(ticket.available ?? 0), 0)
+            const minPrice =
+              tickets.length > 0 ? Math.min(...tickets.map((ticket) => Number(ticket.price ?? 0))) : 0
+
+            return (
+              <Card key={event.id} className="overflow-hidden hover:shadow-md transition duration-300 flex flex-col justify-between border border-slate-100 bg-white">
+                <div>
+                  <div className="h-44 w-full overflow-hidden bg-slate-200">
+                    <img src={getEventImage(event.name)} alt={event.name} className="w-full h-full object-cover" />
+                  </div>
+                  <CardHeader className="space-y-1.5 p-5">
+                    <div className="flex items-center justify-between gap-2">
+                      <Badge className="bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-50 font-medium px-2.5 py-0.5 rounded-md">{event.category}</Badge>
+                      <span className="text-xs font-medium text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md">{event.location}</span>
+                    </div>
+                    <CardTitle className="text-xl font-bold text-slate-800 line-clamp-1 pt-1">{event.name}</CardTitle>
+                    <CardDescription className="text-sm font-semibold text-amber-600">
+                      {minPrice > 0 ? `Mulai dari ${formatRupiah(minPrice)}` : "Harga belum tersedia"}
+                    </CardDescription>
+                    <p className="text-xs font-medium text-slate-500 pt-0.5">Tersedia: <span className="text-slate-700 font-bold">{totalAvailable}</span> tiket</p>
+                  </CardHeader>
+                </div>
+                <CardContent className="p-5 pt-0">
+                  <Link to={currentUser?.id ? `/ticket-registration?eventId=${event.id}` : "/masuk"}>
+                    <Button 
+                      className={`w-full font-semibold transition ${
+                        totalAvailable <= 0 ? "bg-slate-300 text-slate-500" : "bg-[#F5B041] text-black hover:bg-[#e09e34]"
+                      }`} 
+                      disabled={totalAvailable <= 0}
+                    >
+                      {totalAvailable <= 0 ? "Tiket Habis" : "Pesanan"}
+                    </Button>
+                  </Link>
+                </CardContent>
+              </Card>
+            )
+          })}
         </div>
 
-        <div className="text-center mt-6">
+        <div className="text-center mt-10">
           <Link to="/event">
-          <button className="bg-[#F5B041] text-black px-6 py-3 rounded-full shadow-lg hover:scale-105 transition">
+          <button className="bg-[#F5B041] text-black px-8 py-3 rounded-full shadow-lg font-bold hover:scale-105 transition">
             Lihat Semua Event →
           </button>
           </Link>

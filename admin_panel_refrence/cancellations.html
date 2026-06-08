@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>TiketMu — Pembatalan</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:wght@300;400;500;600&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<div id="app" class="show">
+  <div id="sidebar-container"></div>
+  <div class="main">
+    <div id="topbar-container"></div>
+    <div class="content">
+      <div class="table-card">
+        <div class="table-head">
+          <span class="table-head-title">Daftar Pembatalan</span>
+          <button class="btn-refresh" onclick="loadCancellations()">↺ Refresh</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Order ID</th>
+                <th>Alasan</th>
+                <th>Tanggal Pengajuan</th>
+                <th>Status</th>
+                <th>% Refund</th>
+                <th>Estimasi Refund</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="tb-cancel">
+              <tr><td colspan="7" class="loading">Memuat data...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<div id="toast"></div>
+<script src="supabase.js"></script>
+<script>
+  requireAuth();
+  document.getElementById('sidebar-container').innerHTML = renderSidebar('cancellations');
+  document.getElementById('topbar-container').innerHTML  = renderTopbar('Pembatalan', 'Kelola & Approve');
+
+  function calcRefundPct(eventDate) {
+    if (!eventDate) return 75;
+    const diffDays = Math.ceil((new Date(eventDate) - new Date()) / (1000 * 60 * 60 * 24));
+    if (diffDays >= 30) return 100;
+    if (diffDays >= 14) return 75;
+    if (diffDays >= 7)  return 50;
+    if (diffDays >= 1)  return 25;
+    return 0;
+  }
+
+  async function loadCancellations() {
+    const tb = document.getElementById('tb-cancel');
+    tb.innerHTML = '<tr><td colspan="7" class="loading">Memuat...</td></tr>';
+    try {
+      const { data, error } = await sb.from('cancellations').select(`
+        *,
+        orders(
+          total_amount,
+          order_details(
+            tickets(
+              events(event_date, name)
+            )
+          )
+        )
+      `).order('requested_at', { ascending: false });
+      if (error) throw error;
+      if (!data || !data.length) { tb.innerHTML = '<tr><td colspan="7" class="empty-state">Belum ada data pembatalan.</td></tr>'; return; }
+      tb.innerHTML = data.map(c => {
+        const total     = c.orders?.total_amount || 0;
+        const eventDate = c.orders?.order_details?.[0]?.tickets?.events?.event_date || null;
+        const isPending = (c.approval_status || '').trim().toLowerCase() === 'pending';
+        const pct       = isPending ? calcRefundPct(eventDate) : (c.refund_percentage || 0);
+        const est       = Math.round(total * pct / 100);
+        const tgl       = c.requested_at ? new Date(c.requested_at).toLocaleDateString('id-ID', { day:'2-digit', month:'short', year:'numeric' }) : '—';
+        const statusClass = c.approval_status === 'approved' ? 'badge-approved' : c.approval_status === 'rejected' ? 'badge-rejected' : 'badge-pending';
+        const diffDays  = eventDate ? Math.ceil((new Date(eventDate) - new Date()) / (1000*60*60*24)) : null;
+        const hariInfo  = diffDays !== null ? `<div style="font-size:10px;color:var(--gray-400);margin-top:2px;">${diffDays > 0 ? diffDays+' hari lagi' : 'Sudah lewat'}</div>` : '';
+        return `<tr>
+          <td class="mono">${(c.order_id||'').substring(0,8)}…</td>
+          <td style="max-width:200px;white-space:normal;font-size:12px;color:var(--gray-600);">${c.reason||'—'}</td>
+          <td style="font-size:12px;">${tgl}${hariInfo}</td>
+          <td><span class="badge ${statusClass}">${c.approval_status||'pending'}</span></td>
+          <td><span class="refund-tag">${pct}%</span></td>
+          <td style="font-weight:700;color:var(--ocean);">Rp${est.toLocaleString('id-ID')}</td>
+          <td>
+            <div class="action-btns">
+              <button class="btn-acc ${isPending?'':'btn-disabled'}" onclick="approveCancel('${c.id}','approved',${pct},${total})">✓ Acc</button>
+              <button class="btn-tolak ${isPending?'':'btn-disabled'}" onclick="approveCancel('${c.id}','rejected',0,0)">✗ Tolak</button>
+            </div>
+          </td>
+        </tr>`;
+      }).join('');
+    } catch(e) {
+      tb.innerHTML = `<tr><td colspan="7" class="empty-state">Error: ${e.message}</td></tr>`;
+    }
+  }
+
+  async function approveCancel(id, status, pct, total) {
+    const est = Math.round(total * pct / 100);
+    try {
+      const { error: e1 } = await sb.from('cancellations').update({
+        approval_status: status,
+        refund_percentage: pct,
+        estimated_refund_amount: est,
+        approved_at: new Date().toISOString()
+      }).eq('id', id);
+      if (e1) throw e1;
+      if (status === 'approved') {
+        await sb.from('refunds').insert({
+          cancellation_id: id,
+          refund_method: 'transfer_bank',
+          refund_amount: est,
+          refund_status: 'pending',
+          created_at: new Date().toISOString()
+        });
+      }
+      toast(status === 'approved'
+        ? `✓ Disetujui! Refund Rp${est.toLocaleString('id-ID')} dibuat.`
+        : '✗ Pembatalan ditolak.', status === 'approved' ? 'success' : 'danger');
+      loadCancellations();
+    } catch(e) { toast('Error: ' + e.message, 'danger'); }
+  }
+
+  loadCancellations();
+</script>
+</body>
+</html>

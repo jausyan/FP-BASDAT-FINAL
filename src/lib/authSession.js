@@ -1,4 +1,5 @@
 const AUTH_STORAGE_KEY = "ticketmu_auth_user"
+const ADMIN_STORAGE_KEY = "ticketmu_admin_user"
 
 export function getCurrentUser() {
   const raw = window.localStorage.getItem(AUTH_STORAGE_KEY)
@@ -28,4 +29,31 @@ export function setCurrentUser(user) {
 
 export function clearCurrentUser() {
   window.localStorage.removeItem(AUTH_STORAGE_KEY)
+}
+
+// Admin Session Functions
+export function getAdminUser() {
+  const raw = window.localStorage.getItem(ADMIN_STORAGE_KEY)
+  if (!raw) return null
+  try {
+    const parsed = JSON.parse(raw)
+    if (!parsed?.id || !parsed?.username) return null
+    return parsed
+  } catch {
+    return null
+  }
+}
+
+export function setAdminUser(user) {
+  const session = {
+    id: user.id,
+    username: user.username,
+    email: user.email,
+    role: 'admin'
+  }
+  window.localStorage.setItem(ADMIN_STORAGE_KEY, JSON.stringify(session))
+}
+
+export function clearAdminUser() {
+  window.localStorage.removeItem(ADMIN_STORAGE_KEY)
 }
