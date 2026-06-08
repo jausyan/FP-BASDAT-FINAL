@@ -177,4 +177,17 @@ npm run preview
 
 ---
 
+## cara push
+```sh
+git init
+```
+```sh
+git add .
+```
+```sh
+git commit -m "nambahin sesatu texks random"
+```
+```sh
+git push
+```
 **Dibuat dengan ❤️ menggunakan Vue + Supabase**
