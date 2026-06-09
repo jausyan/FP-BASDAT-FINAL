@@ -2,6 +2,7 @@ import { useState } from "react"
 import { Link, useNavigate } from "react-router-dom"
 import { setCurrentUser } from "../lib/authSession"
 import { supabase } from "../lib/supabase"
+import bcrypt from "bcryptjs"
 
 export default function Daftar() {
   const navigate = useNavigate()
@@ -54,6 +55,7 @@ export default function Daftar() {
     }
 
     setLoading(true)
+    const passwordHash = await bcrypt.hash(password, 10)
     const { data, error } = await supabase
       .from("users")
       .insert({
@@ -61,7 +63,7 @@ export default function Daftar() {
         phone,
         username,
         email,
-        password,
+        password: passwordHash,
       })
       .select("id,name,username,email,phone")
       .single()

@@ -2,6 +2,7 @@ import { useState } from "react"
 import { Link, useNavigate } from "react-router-dom"
 import { setCurrentUser } from "../lib/authSession"
 import { supabase } from "../lib/supabase"
+import bcrypt from "bcryptjs"
 
 
 export default function Masuk() {
@@ -37,14 +38,17 @@ export default function Masuk() {
       .select("id,username,email,password,phone")
       .eq("username", username)
       .maybeSingle()
-    setLoading(false)
 
     if (error) {
+      setLoading(false)
       setErrorMessage(`Gagal login: ${error.message}`)
       return
     }
 
-    if (!data || data.password !== password) {
+    const isMatch = data ? await bcrypt.compare(password, data.password) : false
+    setLoading(false)
+
+    if (!isMatch) {
       setErrorMessage("Username atau password salah.")
       return
     }
